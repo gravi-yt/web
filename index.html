@@ -3,13 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Video Přehrávač</title>
-    <!-- Tailwind CSS pro čistý a responzivní design -->
+    <title>Video Přehrávač - Dominik Cihelka</title>
+    <!-- Načtení Tailwind CSS pro moderní responzivní design -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Knihovna pro vygenerování QR kódu -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        /* Základní reset pro celou obrazovku bez posuvníků a okrajů */
+        /* Základní reset a zajištění zobrazení přes celou obrazovku */
         html, body {
             margin: 0;
             padding: 0;
@@ -18,19 +16,13 @@
             background-color: #000000;
             overflow: hidden;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            user-select: none;
         }
 
-        /* Skrytí výchozích ovládacích prvků prohlížeče u videa */
-        video::-webkit-media-controls {
-            display: none !important;
-        }
-
-        /* Animace plynulého vyskočení mini okénka vpravo dole */
+        /* Animace pro vyskočení mini okénka vpravo dole */
         @keyframes slideUpFade {
             0% {
                 opacity: 0;
-                transform: translateY(30px) scale(0.95);
+                transform: translateY(24px) scale(0.95);
             }
             100% {
                 opacity: 1;
@@ -39,30 +31,20 @@
         }
 
         .popup-animate {
-            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: slideUpFade 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Režim minimalizace videa do rohu */
-        #player-wrapper.minimized-mode {
-            inset: auto !important;
-            bottom: 5.5rem !important;
-            left: 1.25rem !important;
-            width: 340px !important;
-            height: 192px !important;
-            border-radius: 1rem !important;
-            overflow: hidden !important;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75) !important;
-            border: 2px solid #2563eb !important;
-            z-index: 45 !important;
+        /* Skrytí výchozích ovládacích prvků přehrávače */
+        video::-webkit-media-controls {
+            display: none !important;
         }
     </style>
 </head>
-<body class="w-screen h-screen flex items-center justify-center relative bg-black text-white">
+<body class="bg-black text-white select-none overflow-hidden w-screen h-screen">
 
-    <!-- 1. ÚVODNÍ 7SEKUNDOVÁ NAČÍTACÍ OBRAZOVKA (Stahuje videa na pozadí, bez nápisů) -->
+    <!-- 1. ÚVODNÍ 7S NAČÍTACÍ OBRAZOVKA (Současně přednačítá videa do mezipaměti) -->
     <div id="loading-screen" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center transition-opacity duration-500">
-        <div class="w-14 h-14 rounded-full border-4 border-zinc-800 border-t-blue-500 animate-spin mb-6"></div>
-        <div class="w-64 sm:w-80 h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+        <div class="w-72 max-w-[80vw] h-1.5 bg-zinc-800 rounded-full overflow-hidden">
             <div id="load-bar" class="h-full bg-blue-600 transition-all duration-75" style="width: 0%;"></div>
         </div>
     </div>
@@ -70,7 +52,7 @@
     <!-- 2. HLAVNÍ KONTEJNER PRO VIDEO PŘES CELOU OBRAZOVKU -->
     <div id="player-wrapper" class="fixed inset-0 w-screen h-screen bg-black opacity-0 transition-all duration-300">
         <div id="video-box" class="relative w-full h-full bg-black flex items-center justify-center">
-            
+
             <!-- Samotný video prvek přes celou stránku -->
             <video id="main-video" referrerpolicy="no-referrer" class="w-full h-full object-cover" playsinline preload="auto"></video>
 
@@ -88,83 +70,40 @@
             <div id="status-overlay" class="absolute inset-0 bg-black/85 flex flex-col items-center justify-center transition-opacity duration-300 pointer-events-none hidden z-20">
                 <div class="w-12 h-12 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
             </div>
-        </div>
-    </div>
 
-    <!-- SPODNÍ OVLÁDACÍ LIŠTA U VIDEA (Uprostřed YT Stop/Play + Režim, Vpravo Minimalizovat) -->
-    <div id="bottom-control-bar" data-theme="blue" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-3xl px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-2xl flex items-center justify-between gap-3 transition-all duration-300 bg-slate-950/90 border-blue-500/40 text-white">
-
-        <!-- UPROSTŘED: YouTube logo Play / Zastavit + Stop -->
-        <div class="flex items-center gap-2.5">
-            <button id="yt-play-pause-btn" aria-label="Play / Zastavit" class="group flex items-center gap-2.5 px-4 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 transition-all active:scale-95 cursor-pointer">
-                <span class="w-9 h-6 rounded-lg bg-[#FF0000] flex items-center justify-center shadow-md shadow-red-600/40 group-hover:scale-105 transition-transform">
-                    <svg id="yt-play-icon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-white fill-current ml-0.5" viewBox="0 0 24 24">
+            <!-- SPODNÍ OVLÁDACÍ LIŠTA U VIDEA (Uvnitř video-boxu, aby byla vidět i ve fullscreenu) -->
+            <div id="bottom-control-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl border border-blue-500/40 bg-blue-950/90 backdrop-blur-xl shadow-2xl flex items-center justify-center gap-2.5 transition-all duration-300">
+                <button id="yt-play-pause-btn" type="button" aria-label="Play" class="flex items-center gap-2.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold tracking-wide shadow-lg shadow-blue-600/40 border border-blue-400/40 transition-all cursor-pointer">
+                    <svg id="yt-play-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
                         <polygon points="5 3 19 12 5 21 5 3"></polygon>
                     </svg>
-                    <svg id="yt-pause-icon" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-white fill-current hidden" viewBox="0 0 24 24">
+                    <svg id="yt-pause-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
                         <rect x="6" y="4" width="4" height="16"></rect>
                         <rect x="14" y="4" width="4" height="16"></rect>
                     </svg>
-                </span>
-                <span id="yt-btn-label" class="text-xs font-bold tracking-wide text-white">Play</span>
-            </button>
+                    <span id="yt-btn-label">Play</span>
+                </button>
 
-            <button id="yt-stop-btn" aria-label="Zastavit" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600/25 hover:bg-blue-600/45 border border-blue-400/30 transition-all active:scale-95 cursor-pointer">
-                Zastavit
-            </button>
-        </div>
-
-        <!-- VPRAVO: Přepínač tématu (Bílý / Modrý) + Minimalizovat -->
-        <div class="flex items-center gap-2">
-            <button id="bar-theme-btn" class="hidden sm:inline-flex px-2.5 py-2 rounded-xl text-xs font-semibold bg-white text-blue-950 hover:bg-blue-50 transition-all cursor-pointer">
-                Bílý / Modrý
-    <!-- SPODNÍ OVLÁDACÍ LIŠTA U VIDEA (Pouze modré tlačítko Play) -->
-    <div id="bottom-control-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-2xl border border-blue-500/40 bg-blue-950/90 backdrop-blur-xl shadow-2xl flex items-center justify-center transition-all duration-300">
-        <button id="yt-play-pause-btn" type="button" aria-label="Play" class="flex items-center gap-2.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold tracking-wide shadow-lg shadow-blue-600/40 border border-blue-400/40 transition-all cursor-pointer">
-            <svg id="yt-play-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            <svg id="yt-pause-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
-                <rect x="6" y="4" width="4" height="16"></rect>
-                <rect x="14" y="4" width="4" height="16"></rect>
-            </svg>
-            <span id="yt-btn-label">Play</span>
-        </button>
-    </div>
-
-    <!-- 3. VYSKAKOVACÍ MINI OKÉNKO V PRAVÉM DOLNÍM ROHU (Zmizí automaticky po 5s) -->
-    <div id="promo-popup" class="fixed bottom-20 right-5 z-40 hidden max-w-[320px] bg-zinc-900/95 backdrop-blur-lg border border-zinc-700/80 rounded-2xl p-4 shadow-2xl shadow-black/80">
-        <button id="close-popup" aria-label="Zavřít" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer">
-            ✕
-        </button>
-
-        <div class="flex items-center gap-3.5 pr-4">
-            <div class="bg-white p-1.5 rounded-xl shrink-0 shadow-inner">
-                <div id="qrcode"></div>
-            </div>
-
-            <div class="text-xs leading-relaxed text-zinc-200">
-                <p class="font-semibold text-white mb-1">Uděláno Dominikem Cihelkou</p>
-                <p class="text-zinc-300">
-                    Dejte odběr na YouTube: 
-                    <a href="https://www.youtube.com/@javascriptGravi" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline break-all font-medium transition-colors">
-                        https://www.youtube.com/@javascriptGravi
-                    </a>
-                </p>
+                <button id="exit-fullscreen-btn" type="button" aria-label="Odfullscreenout" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700/80 hover:bg-blue-600 active:scale-95 text-white text-xs font-bold tracking-wide shadow-lg shadow-blue-700/30 border border-blue-400/40 transition-all cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+                    </svg>
+                    <span>Odfullscreenout</span>
+                </button>
             </div>
         </div>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Přímé odkazy na videa z GitHub Releases
+            // Seznam 3 videí z GitHub Releases
             const videoUrls = [
-                'https://github.com/gravi-yt/web/releases/download/3/vid1.mp4',
-                'https://github.com/gravi-yt/web/releases/download/3/vid2.mp4',
-                'https://github.com/gravi-yt/web/releases/download/3/vid3.mp4'
+                "https://github.com/gravi-yt/web/releases/download/3/vid1.mp4",
+                "https://github.com/gravi-yt/web/releases/download/3/vid2.mp4",
+                "https://github.com/gravi-yt/web/releases/download/3/vid3.mp4"
             ];
 
-            // DOM Elementy
+            // Odkazy na elementy v DOM
             const loadingScreen = document.getElementById('loading-screen');
             const loadBar = document.getElementById('load-bar');
             const playerWrapper = document.getElementById('player-wrapper');
@@ -173,52 +112,44 @@
             const playOverlay = document.getElementById('play-overlay');
             const bluePlayBtn = document.getElementById('blue-play-btn');
             const statusOverlay = document.getElementById('status-overlay');
-            const promoPopup = document.getElementById('promo-popup');
-            const closePopupBtn = document.getElementById('close-popup');
-            <!-- Elementy spodní lišty -->
+
+            // Elementy spodní lišty
             const bottomBar = document.getElementById('bottom-control-bar');
             const ytPlayPauseBtn = document.getElementById('yt-play-pause-btn');
-            const ytStopBtn = document.getElementById('yt-stop-btn');
+            const exitFullscreenBtn = document.getElementById('exit-fullscreen-btn');
             const ytPlayIcon = document.getElementById('yt-play-icon');
             const ytPauseIcon = document.getElementById('yt-pause-icon');
             const ytBtnLabel = document.getElementById('yt-btn-label');
 
-            // Stav přehrávače
             let currentVideoIndex = 0;
             let countdownTimeout = null;
-            let promoTimeout = null;
-            const cachedVideoSources = [...videoUrls];
             let isBarHiddenForPlayback = false;
+            const resolvedSources = new Array(videoUrls.length).fill(null);
 
-            // 1. Vygenerování QR kódu pro YouTube kanál
-            try {
-                new QRCode(document.getElementById('qrcode'), {
-                    text: 'https://www.youtube.com/@javascriptGravi',
-                    width: 68,
-                    height: 68,
-                    colorDark: '#000000',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
+            // 2. Přednačtení všech videí na pozadí během úvodního načítání
+            function prefetchVideosInBackground() {
+                videoUrls.forEach((url, idx) => {
+                    try {
+                        fetch(url, { mode: 'cors' })
+                            .then((res) => {
+                                if (!res.ok) throw new Error('Network response was not ok');
+                                return res.blob();
+                            })
+                            .then((blob) => {
+                                if (blob && blob.size > 0) {
+                                    resolvedSources[idx] = URL.createObjectURL(blob);
+                                }
+                            })
+                            .catch(() => {
+                                resolvedSources[idx] = url;
+                            });
+                    } catch (e) {
+                        resolvedSources[idx] = url;
+                    }
                 });
-            } catch (e) {
-                console.warn('QR kód se nepodařilo vygenerovat:', e);
             }
 
-            closePopupBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                promoPopup.classList.add('hidden');
-            });
-
-            function setBottomBarVisible(visible) {
-                isBarHiddenForPlayback = !visible;
-                if (visible) {
-                    bottomBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
-                } else {
-                    bottomBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
-                }
-            }
-
-            // 3. Funkce pro přepnutí do fullscreenu
+            // 3. Funkce pro přepnutí do fullscreenu a odfullscreenění
             function triggerFullscreen() {
                 try {
                     const elem = videoBox || videoEl;
@@ -234,86 +165,108 @@
                 } catch (e) {}
             }
 
-            function syncPlayPauseUI() {
-                if (!videoEl.paused && !videoEl.ended) {
-                    ytPlayIcon.classList.add('hidden');
-                    ytPauseIcon.classList.remove('hidden');
-                    ytBtnLabel.textContent = 'Pauza';
-                    playOverlay.classList.add('hidden');
-                } else {
-                    ytPlayIcon.classList.remove('hidden');
-                    ytPauseIcon.classList.add('hidden');
-                    ytBtnLabel.textContent = 'Play';
-                    if (statusOverlay.classList.contains('hidden')) {
-                        playOverlay.classList.remove('hidden');
+            function exitFullscreenMode() {
+                try {
+                    if (document.fullscreenElement || document.webkitFullscreenElement) {
+                        if (document.exitFullscreen) {
+                            document.exitFullscreen().catch(() => {});
+                        } else if (document.webkitExitFullscreen) {
+                            document.webkitExitFullscreen();
+                        }
+                    } else if (videoEl.webkitExitFullscreen) {
+                        videoEl.webkitExitFullscreen();
                     }
+                } catch (e) {}
+            }
+
+            function syncFullscreenButton() {
+                const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || videoEl.webkitDisplayingFullscreen);
+                if (exitFullscreenBtn) {
+                    exitFullscreenBtn.classList.toggle('opacity-50', !isFs);
                 }
             }
 
-            // Načtení přednačteného videa ze zdroje (zůstává zastavené až do kliknutí na Play)
+            document.addEventListener('fullscreenchange', syncFullscreenButton);
+            document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+            videoEl.addEventListener('webkitbeginfullscreen', syncFullscreenButton);
+            videoEl.addEventListener('webkitendfullscreen', syncFullscreenButton);
+            syncFullscreenButton();
+
+            // 4. Správa viditelnosti středového Play a spodního panelu
+            function setPlayOverlayVisible(visible) {
+                if (!playOverlay) return;
+                playOverlay.classList.toggle('hidden', !visible);
+            }
+
+            function setBottomBarVisible(visible) {
+                if (!bottomBar) return;
+                bottomBar.classList.toggle('hidden', !visible);
+            }
+
+            function syncPlayPauseUI() {
+                const isPlaying = !videoEl.paused && !videoEl.ended;
+                if (ytPlayIcon && ytPauseIcon && ytBtnLabel) {
+                    ytPlayIcon.classList.toggle('hidden', isPlaying);
+                    ytPauseIcon.classList.toggle('hidden', !isPlaying);
+                    ytBtnLabel.textContent = isPlaying ? 'Pauza' : 'Play';
+                }
+                setPlayOverlayVisible(!isPlaying);
+            }
+
+            // 5. Načtení zdroje konkrétního videa (0, 1 nebo 2)
             function loadVideoSource(index) {
-                videoEl.pause();
-                videoEl.removeAttribute('crossorigin');
-                videoEl.src = cachedVideoSources[index];
-                videoEl.removeAttribute('muted');
-                videoEl.defaultMuted = false;
-                videoEl.muted = false;
-                videoEl.volume = 1.0;
-                videoEl.load();
-                syncPlayPauseUI();
+                const srcToUse = resolvedSources[index] || videoUrls[index];
+                if (videoEl.getAttribute('data-current-src') !== srcToUse || videoEl.src !== srcToUse) {
+                    videoEl.setAttribute('data-current-src', srcToUse);
+                    videoEl.src = srcToUse;
+                    videoEl.load();
+                }
             }
 
-            // Spuštění videa se zvukem a fullscreenem po kliknutí na Play
+            // 6. Spuštění videa se zapnutým zvukem a fullscreenem po interakci uživatele
             async function startPlaybackWithSound() {
+                clearTimeout(countdownTimeout);
                 statusOverlay.classList.add('hidden');
+                isBarHiddenForPlayback = true;
                 setBottomBarVisible(false);
+                setPlayOverlayVisible(false);
 
-                if (!videoEl.src) {
-                    loadVideoSource(currentVideoIndex);
-                }
-
-                videoEl.removeAttribute('muted');
-                videoEl.defaultMuted = false;
-                videoEl.muted = false;
-                videoEl.volume = 1.0;
-
+                loadVideoSource(currentVideoIndex);
                 triggerFullscreen();
 
                 try {
-                    await videoEl.play();
                     videoEl.muted = false;
                     videoEl.volume = 1.0;
-                    playOverlay.classList.add('hidden');
-                    syncPlayPauseUI();
+                    await videoEl.play();
                 } catch (err) {
-                    setBottomBarVisible(true);
-                    syncPlayPauseUI();
+                    videoEl.muted = true;
+                    try {
+                        await videoEl.play();
+                    } catch (e) {}
                 }
+                syncPlayPauseUI();
             }
 
-            // Kliknutí kamkoliv na stránku/video při přehrávání znovu otevře panel
+            // Kliknutí na hlavní modré tlačítko Play
+            if (bluePlayBtn) {
+                bluePlayBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    startPlaybackWithSound();
+                });
+            }
+
+            // Kliknutí kamkoliv na stránku/video otevře/zavře panel nebo spustí přehrávání
             document.addEventListener('click', (e) => {
                 if (loadingScreen && !loadingScreen.classList.contains('pointer-events-none')) return;
-                if (e.target.closest('#blue-play-btn') || e.target.closest('#yt-play-pause-btn') || e.target.closest('#promo-popup')) return;
+                if (e.target.closest('#blue-play-btn') || e.target.closest('#yt-play-pause-btn') || e.target.closest('#exit-fullscreen-btn')) return;
 
                 if (!videoEl.paused && !videoEl.ended) {
-                    setBottomBarVisible(isBarHiddenForPlayback);
-                } else if (videoEl.paused || videoEl.ended) {
+                    isBarHiddenForPlayback = !isBarHiddenForPlayback;
+                    setBottomBarVisible(!isBarHiddenForPlayback);
+                } else {
                     setBottomBarVisible(true);
                     startPlaybackWithSound();
                 }
-            });
-
-            videoEl.addEventListener('volumechange', () => {
-                if (videoEl.muted) {
-                    videoEl.muted = false;
-                }
-                videoEl.volume = 1.0;
-            });
-
-            bluePlayBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                startPlaybackWithSound();
             });
 
             // Modré tlačítko Play / Pauza v dolním panelu
@@ -324,58 +277,22 @@
                 } else {
                     clearTimeout(countdownTimeout);
                     videoEl.pause();
+                    isBarHiddenForPlayback = false;
                     setBottomBarVisible(true);
                     syncPlayPauseUI();
                 }
             });
 
-            // Tlačítko Zastavit -> úplně zastaví přehrávání a vypne/zavře stránku
-            if (ytStopBtn) {
-                ytStopBtn.addEventListener('click', (e) => {
+            // Tlačítko pro odfullscreenění v dolním panelu
+            if (exitFullscreenBtn) {
+                exitFullscreenBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    clearTimeout(countdownTimeout);
-                    clearTimeout(promoTimeout);
-                    try {
-                        videoEl.pause();
-                        videoEl.removeAttribute('src');
-                        videoEl.load();
-                    } catch (err) {}
-
-                    try {
-                        if (document.fullscreenElement || document.webkitFullscreenElement) {
-                            if (document.exitFullscreen) {
-                                document.exitFullscreen().catch(() => {});
-                            } else if (document.webkitExitFullscreen) {
-                                document.webkitExitFullscreen();
-                            }
-                        }
-                    } catch (err) {}
-
-                    // Pokus o úplné zavření stránky/okna prohlížeče
-                    try {
-                        window.open('', '_self');
-                        window.close();
-                    } catch (err) {}
-
-                    // Pokud prohlížeč zavření okna/tabu zablokuje, vyčistí a vypne obsah stránky
-                    setTimeout(() => {
-                        try {
-                            document.documentElement.innerHTML = '<body style="background:#000;margin:0;width:100vw;height:100vh;"></body>';
-                        } catch (err) {}
-                    }, 60);
+                    exitFullscreenMode();
+                    setBottomBarVisible(true);
                 });
             }
 
-            videoEl.addEventListener('play', () => {
-                playOverlay.classList.add('hidden');
-                syncPlayPauseUI();
-            });
-            videoEl.addEventListener('pause', () => {
-                setBottomBarVisible(true);
-                syncPlayPauseUI();
-            });
-
-            // Přechod mezi videi (1 -> 2 -> 3) s 5sekundovou pauzou; po dohrání vid3 se pauzne
+            // Odpočet pauzy mezi videi
             function startDelayTimer(seconds, onComplete) {
                 clearTimeout(countdownTimeout);
                 statusOverlay.classList.remove('hidden');
@@ -385,54 +302,40 @@
                 }, seconds * 1000);
             }
 
+            // Po skončení videa: přechod na další, a po 3. videu pauza
             videoEl.addEventListener('ended', () => {
-                if (currentVideoIndex < cachedVideoSources.length - 1) {
+                if (currentVideoIndex < videoUrls.length - 1) {
                     currentVideoIndex++;
                     loadVideoSource(currentVideoIndex);
-                    syncPlayPauseUI();
                     startDelayTimer(5, () => {
                         startPlaybackWithSound();
                     });
                 } else {
-                    // Dohrálo 3. video (vid3.mp4) -> pauza a návrat na první video připravené k dalšímu přehrání
                     clearTimeout(countdownTimeout);
                     statusOverlay.classList.add('hidden');
                     currentVideoIndex = 0;
                     loadVideoSource(0);
                     videoEl.pause();
+                    isBarHiddenForPlayback = false;
                     setBottomBarVisible(true);
+                    setPlayOverlayVisible(true);
                     syncPlayPauseUI();
                 }
             });
 
-            // 4. Skutečné stahování všech 3 videí na pozadí do mezipaměti (Blob) během 7s načítání
-            function preloadAllVideosInBackground() {
-                videoUrls.forEach((url, idx) => {
-                    fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' })
-                        .then((response) => {
-                            if (!response.ok) throw new Error('HTTP ' + response.status);
-                            return response.blob();
-                        })
-                        .then((blob) => {
-                            const blobUrl = URL.createObjectURL(blob);
-                            cachedVideoSources[idx] = blobUrl;
-                            if (idx === 0 && videoEl.paused) {
-                                loadVideoSource(0);
-                            }
-                        })
-                        .catch(() => {
-                            // Pokud server nepovolí fetch Blob přes CORS, použije se přímá URL adresa videa
-                        });
-                });
-            }
+            videoEl.addEventListener('play', syncPlayPauseUI);
+            videoEl.addEventListener('pause', syncPlayPauseUI);
 
-            // 5. Úvodní 7sekundové načítání stránky
+            // 7. Úvodní 7s načítání stránky
             const totalLoadMs = 7000;
             const intervalStep = 50;
             let elapsedMs = 0;
 
+            prefetchVideosInBackground();
             loadVideoSource(0);
-            preloadAllVideosInBackground();
+            setBottomBarVisible(true);
+            setPlayOverlayVisible(true);
+            syncPlayPauseUI();
 
             const initialLoadInterval = setInterval(() => {
                 elapsedMs += intervalStep;
@@ -444,20 +347,6 @@
 
                     loadingScreen.classList.add('opacity-0', 'pointer-events-none');
                     playerWrapper.classList.remove('opacity-0');
-
-                    // Video zůstává po načtení zastavené – uživatel musí kliknout na Play pro spuštění videa i zvuku
-                    videoEl.pause();
-                    playOverlay.classList.remove('hidden');
-                    setBottomBarVisible(true);
-                    syncPlayPauseUI();
-
-                    // Vyskočení mini okénka vpravo dole a automatické skrytí po 5 sekundách
-                    promoPopup.classList.remove('hidden');
-                    promoPopup.classList.add('popup-animate');
-                    clearTimeout(promoTimeout);
-                    promoTimeout = setTimeout(() => {
-                        promoPopup.classList.add('hidden');
-                    }, 5000);
                 }
             }, intervalStep);
         });
